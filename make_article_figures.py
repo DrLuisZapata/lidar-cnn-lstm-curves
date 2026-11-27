@@ -1,12 +1,8 @@
-# Redraws the result figures of the revised manuscript from the CSV tables in results/v5 and results/v6.
-# Run from the repository root: python make_article_figures.py
 import pandas as pd, numpy as np, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Polygon, Circle, Rectangle
-import os
 R5, R6, OUT = "results/v5/", "results/v6/", "figures_article/"
-os.makedirs(OUT, exist_ok=True)
 plt.rcParams.update({"pdf.fonttype": 42, "ps.fonttype": 42, "font.size": 11.5, "font.family": "DejaVu Sans", "axes.spines.top": False,
                      "axes.spines.right": False, "axes.grid": True, "grid.alpha": 0.25, "grid.linewidth": 0.6})
 BLUES = ["#9ecae1", "#4292c6", "#08519c"]
@@ -83,14 +79,14 @@ for k, (lab, d, col, mk) in enumerate(src):
     ax.bar(x, d["r shape"].astype(float).values, 0.2, color=col, label=lab, zorder=3)
 ax.axhline(0.6, color=INK, ls="--", lw=0.9); ax.text(2.45, 0.62, "r = 0.6 criterion", ha="right", fontsize=8, color=MUTED)
 ax.set_xticks(range(3), ["20 m", "30 m", "40 m"]); ax.set_ylim(-0.1, 1.0)
-ax.set_ylabel("Pearson r (LiDAR vs. future path)"); ax.set_title("Road shape $y_d - y_{10}$", fontsize=9.5, loc="left")
+ax.set_ylabel("Pearson r (LiDAR vs. future path)"); ax.set_title("Road shape $y_d - y_{d_0}$, $d_0$ = 10 m", fontsize=9.5, loc="left")
 ax.legend(fontsize=8, loc="upper left")
 ax = axes[1]
 vals = [float(d[d["Distance (m)"] == "curvature"]["r offset"].iloc[0]) for _, d, _, _ in src]
 ax.bar(range(3), vals, 0.6, color=[s[2] for s in src], zorder=3)
 ax.set_xticks(range(3), ["PandaSet\nheight", "PandaSet\nsemantic", "KITTI\nheight"], fontsize=8.5)
 ax.axhline(0, color=INK, lw=0.9); ax.set_ylim(-0.3, 1.0)
-ax.set_ylabel("Spearman ρ"); ax.set_title("Road curvature κ", fontsize=9.5, loc="left")
+ax.set_ylabel("Spearman $r_s$"); ax.set_title("Road curvature κ", fontsize=9.5, loc="left")
 fig.tight_layout(); save(fig, "fig_geometry_validation")
 
 # ---------- Fig: force diagram ----------
@@ -110,10 +106,10 @@ G = c
 def arrow(start, vec, col, lab, off=(0, 0), ha="left"):
     ax.add_patch(FancyArrowPatch(start, start + vec, arrowstyle="-|>", mutation_scale=14, lw=1.8, color=col))
     ax.text(*(start + vec + np.array(off)), lab, color=col, fontsize=10.5, ha=ha, va="center")
-arrow(G, np.array([0, -2.6]), "#333333", "$W = mg$", (0.15, -0.1))
-arrow(G - n*0.55, n*2.9, "#0072B2", "$N$", (0.1, 0.2))
-arrow(G - n*0.55, -t*2.4, "#D55E00", "$F_f = \\mu N$", (-0.1, -0.35), ha="right")
-arrow(G, np.array([-2.9, 0]), "#009E73", "$a_n = v^2/\\rho$\n(toward center)", (-0.1, 0.55), ha="right")
+arrow(G, np.array([0, -2.6]), "#333333", "$F_g = mg$", (0.15, -0.1))
+arrow(G - n*0.55, n*2.9, "#0072B2", "$F_N$", (0.1, 0.2))
+arrow(G - n*0.55, -t*2.4, "#D55E00", "$F_f = \\mu F_N$", (-0.1, -0.35), ha="right")
+arrow(G, np.array([-2.9, 0]), "#009E73", "$a_n = v^2/R$\n(toward center)", (-0.1, 0.55), ha="right")
 ax.plot([-L+0.2, -L+2.2], [p0[1], p0[1]], color=MUTED, lw=0.8, ls="--")
 from matplotlib.patches import Arc
 ax.add_patch(Arc(p0, 3.6, 3.6, theta1=0, theta2=np.degrees(th), color=INK, lw=1))
@@ -130,7 +126,7 @@ for off, ls in [(-0.6, "-"), (0.6, "-")]:
 ax.plot(rho*np.cos(a), rho*np.sin(a), color="#0072B2", lw=2, label="vehicle path")
 ax.plot([0], [0], "k+", ms=8); ax.text(0.15, 0.15, "O", fontsize=10)
 ang = np.radians(-35); P = rho*np.array([np.cos(ang), np.sin(ang)])
-ax.plot([0, P[0]], [0, P[1]], color=MUTED, lw=0.9, ls="--"); ax.text(P[0]/2-1.35, P[1]/2-0.2, "$\\rho = 1/|\\kappa|$", fontsize=10)
+ax.plot([0, P[0]], [0, P[1]], color=MUTED, lw=0.9, ls="--"); ax.text(P[0]/2-1.35, P[1]/2-0.2, "$R = 1/|\\kappa|$", fontsize=10)
 ax.add_patch(Circle(P, 0.18, color="#0072B2"))
 tg = np.array([-np.sin(ang), np.cos(ang)])
 ax.add_patch(FancyArrowPatch(P, P + tg*1.6, arrowstyle="-|>", mutation_scale=14, lw=1.8, color="#0072B2"))
@@ -142,7 +138,7 @@ for d, col in zip([10, 20, 30, 40], ["#E69F00"]*4):
     aa = ang + d/40*np.radians(38)
     Q = rho*np.array([np.cos(aa), np.sin(aa)]); ax.plot(*Q, "o", color="#E69F00", ms=5)
 ax.text(rho*np.cos(np.radians(8))+0.2, rho*np.sin(np.radians(8))+0.1, "LiDAR preview\nat 10–40 m", fontsize=8.5, color="#a66f00")
-ax.text(1.0, -4.9, "$\\dot\\psi = v/\\rho$  (heading rate)", fontsize=9.5, color=INK)
+ax.text(1.0, -4.9, "$\\dot\\psi = v/R$  (heading rate)", fontsize=9.5, color=INK)
 ax.set_xlim(-0.6, 6.2); ax.set_ylim(-5.2, 1.6)
 ax.set_title("(b) Plan view: curvature, speed and heading rate", fontsize=10, loc="left")
 fig.tight_layout(); save(fig, "fig_force_diagram")
